@@ -348,4 +348,65 @@ public static void delete(Context context, String[] ids, Boolean deletechild) th
             ContextUtil.popContext(context);
         }
     }
+
+    public static ArrayList<HashMap<String, Object>> getGroup(Context context, String uri) throws Exception {
+        ArrayList<HashMap<String, Object>> result = new ArrayList<>();
+        ArrayList<HashMap<String, String>> securityContexts = new ArrayList<>();
+        HashMap<String, Object> groups = new HashMap<>();
+        String Group_name = "";
+        String whereClause = "attribute[Group URI]=='<" + uri + ">'";
+        try {
+            String sGroups = MqlUtil.mqlCommand(context, "temp query bus $1 $2 $3 where $4 select $5", "Group",
+                    "*", "*", whereClause, "from.to");
+            System.out.println("MKK sGroups: " + sGroups);
+            StringList slGroups = FrameworkUtil.split(sGroups, "\n");
+            ArrayList<String> users = new ArrayList<>();
+            for (String line : slGroups) {
+                if (line.startsWith("businessobject Group ")) {
+                    String[] parts = line.split("\\s+");
+                    if (parts.length >= 3) {
+                        Group_name = parts[2].trim();
+                    }
+                    continue;
+                }
+                StringList parts = FrameworkUtil.split(line, "=");
+                if (parts.size() != 2)
+                    continue;
+                String key = parts.get(0).trim();
+                String value = parts.get(1).trim();
+                if (key.equals("from[Group Member].to")) {
+                    users.add(value);
+                } else if (key.equals("from[Group Assigned Security Context].to")) {
+                    StringList contextParts = FrameworkUtil.split(value, ".");
+                    if (contextParts.size() == 3) {
+                        HashMap<String, String> Scontext = new HashMap<>();
+                        Scontext.put("role", contextParts.get(0));
+                        Scontext.put("organization", contextParts.get(1));
+                        Scontext.put("cs", contextParts.get(2));
+                        securityContexts.add(Scontext);
+                    }
+                }
+            }
+            groups.put("Group_name", Group_name);
+            groups.put("securitycontexts", securityContexts);
+            groups.put("users", users);
+            result.add(groups);
+        } catch (FrameworkException e) {
+            e.printStackTrace();
+            throw e;
+        }
+        return result;
+    }
+
+    public static void addCriteria(Context context, String role,String group, String organization, String cs) throws Exception {
+        try {
+            String SecurityContext = role+"."+organization+"."+cs;
+            System.out.println("Security context is:"+SecurityContext);
+            MqlUtil.mqlCommand(context, "add connection $1 from $2 $3 $4 to $5 $6 $7", "Group Assigned Security Context","Group",group,"-","Security Context", SecurityContext,"-");
+            System.out.println("Connection Added"); 
+        } catch (FrameworkException e) {
+            e.printStackTrace();
+            throw e;
+        }
+    }
 }

@@ -3,6 +3,7 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import com.dassault_systemes.platform.restServices.MediaProviderJSON;
@@ -114,6 +115,26 @@ public class CustomService  extends RestService {
 		matrix.db.Context context = this.getAuthenticatedContext(request, false);
 		Object Children = CustomImplementation.getChildren(context,id);
  		return Response.status(200).entity(Children).build();
+	}
+	@Path("/getGroup")
+	@GET
+	@Produces({ MediaType.APPLICATION_JSON, MediaProviderJSON.TYPE })
+	@Consumes({ MediaType.APPLICATION_JSON, MediaProviderJSON.TYPE })
+	public Response getGroup(@Context HttpServletRequest request, @QueryParam("uri") @DefaultValue("") String uri) throws Exception {
+		matrix.db.Context context = this.getAuthenticatedContext(request, false);
+		ArrayList<HashMap<String,Object>> Groups = CustomImplementation.getGroup(context,uri);
+ 		return Response.status(200).entity(Groups).build();
+	}
+	
+	@Path("/addCriteria")
+	@GET
+	@Produces({ MediaType.APPLICATION_JSON, MediaProviderJSON.TYPE })
+	@Consumes({ MediaType.APPLICATION_JSON, MediaProviderJSON.TYPE })
+	public Response addCriteria(@Context HttpServletRequest request, @QueryParam("role") @DefaultValue("") String role,@QueryParam("group") @DefaultValue("") String group,@QueryParam("organization") @DefaultValue("") String organization,@QueryParam("cs") @DefaultValue("") String cs) throws Exception {
+		System.out.println("addCriteria Called"); 
+		matrix.db.Context context = this.getAuthenticatedContext(request, false);
+		CustomImplementation.addCriteria(context,role,group,organization,cs);
+ 		return Response.status(200).entity("{}").build();
 	}
 }
 
